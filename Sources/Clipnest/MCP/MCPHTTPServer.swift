@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import Network
 
 /// Live status of the local MCP endpoint, for the Settings UI.
@@ -24,7 +24,7 @@ final class MCPHTTPServer: @unchecked Sendable {
         let s = AppSettings.shared
         let enabled = s.mcpEnabled
         let port = UInt16(clamping: s.mcpPort)
-        queue.async { enabled ? self.start(port) : self.stop() }
+        enabled ? start(port: port) : stop()
     }
 
     func revoke(_ client: String) {
@@ -40,8 +40,11 @@ final class MCPHTTPServer: @unchecked Sendable {
         }
     }
 
-    private func start(_ port: UInt16) {
-        stop()
+    func start(port: UInt16) { queue.async { self.open(port) } }
+    func stop() { queue.async { self.close() } }
+
+    private func open(_ port: UInt16) {
+        close()
         guard let p = NWEndpoint.Port(rawValue: port), port > 0 else {
             setStatus(running: false, error: "Неверный порт")
             return
@@ -75,7 +78,7 @@ final class MCPHTTPServer: @unchecked Sendable {
         }
     }
 
-    private func stop() {
+    private func close() {
         listener?.cancel()
         listener = nil
         sessions.removeAll()
@@ -85,31 +88,6 @@ final class MCPHTTPServer: @unchecked Sendable {
 
     // MARK: HTTP
 
-    private struct Request {
-        var method: String
-        var path: String
-        var headers: [String: String]
-        var body: Data
-
-        static func parse(_ buf: Data) -> Request? {
-            guard let headerEnd = buf.range(of: Data("\r\n\r\n".utf8)),
-                  let head = String(data: buf[buf.startIndex..<headerEnd.lowerBound], encoding: .utf8) else { return nil }
-            var lines = head.components(separatedBy: "\r\n")
-            let requestLine = lines.removeFirst().split(separator: " ")
-            guard requestLine.count >= 2 else { return nil }
-            var headers: [String: String] = [:]
-            for line in lines {
-                guard let colon = line.firstIndex(of: ":") else { continue }
-                headers[line[..<colon].lowercased()] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            }
-            let length = Int(headers["content-length"] ?? "0") ?? 0
-            let body = buf[headerEnd.upperBound...]
-            guard body.count >= length else { return nil }
-            return Request(method: String(requestLine[0]), path: String(requestLine[1]), headers: headers,
-                           body: Data(body.prefix(length)))
-        }
-    }
-
     private func receive(_ conn: NWConnection, buffer: Data) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] data, _, done, error in
             guard let self else { return }
@@ -117,7 +95,7 @@ final class MCPHTTPServer: @unchecked Sendable {
             if let data { buf.append(data) }
             if buf.count > 10 << 20 {
                 self.respond(conn, 413)
-            } else if let req = Request.parse(buf) {
+            } else if let req = HTTPRequest.parse(buf) {
                 self.route(req, conn)
             } else if done || error != nil {
                 conn.cancel()
@@ -127,15 +105,9 @@ final class MCPHTTPServer: @unchecked Sendable {
         }
     }
 
-    private static func isLocal(_ value: String) -> Bool {
-        let v = value.replacingOccurrences(of: "http://", with: "")
-        return v.hasPrefix("127.0.0.1") || v.hasPrefix("localhost") || v.hasPrefix("[::1]")
-    }
-
-    private func route(_ r: Request, _ conn: NWConnection) {
+    private func route(_ r: HTTPRequest, _ conn: NWConnection) {
         // Block web pages (Origin) and DNS-rebinding (Host) from talking to the endpoint.
-        if let origin = r.headers["origin"], !Self.isLocal(origin) { return respond(conn, 403) }
-        if let host = r.headers["host"], !Self.isLocal(host) { return respond(conn, 403) }
+        guard r.isFromThisMac else { return respond(conn, 403) }
         guard r.path.split(separator: "?").first == "/mcp" else { return respond(conn, 404) }
 
         switch r.method {
@@ -151,7 +123,7 @@ final class MCPHTTPServer: @unchecked Sendable {
         }
     }
 
-    private func handlePost(_ r: Request, _ conn: NWConnection) {
+    private func handlePost(_ r: HTTPRequest, _ conn: NWConnection) {
         guard let msg = try? JSONSerialization.jsonObject(with: r.body) as? [String: Any] else {
             return respondJSON(conn, 400, MCPServer.errorResponse(id: nil, code: -32700, message: "Parse error"))
         }
@@ -208,20 +180,5 @@ final class MCPHTTPServer: @unchecked Sendable {
         for (k, v) in headers { head += "\(k): \(v)\r\n" }
         head += "Content-Length: \(body.count)\r\nConnection: close\r\n\r\n"
         conn.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in conn.cancel() })
-    }
-}
-
-/// Asks the user whether a new AI app may read the clipboard history.
-@MainActor
-enum MCPApproval {
-    static func ask(client: String) -> Bool {
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "Разрешить «\(client)» доступ к Clipnest?"
-        alert.informativeText = "Приложение сможет искать и читать историю буфера обмена. Прочитанное может быть отправлено в облачную ИИ-модель."
-        alert.addButton(withTitle: "Разрешить")
-        alert.addButton(withTitle: "Отклонить")
-        alert.icon = NSImage(systemSymbolName: "lock.shield", accessibilityDescription: nil)
-        return alert.runModal() == .alertFirstButtonReturn
     }
 }

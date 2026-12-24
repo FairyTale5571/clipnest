@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Combine
 import SwiftUI
 
 struct SettingsView: View {

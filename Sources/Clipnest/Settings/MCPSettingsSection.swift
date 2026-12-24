@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// "MCP и ИИ-инструменты" block of the Settings window.

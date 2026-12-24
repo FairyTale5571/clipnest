@@ -1,45 +1,6 @@
 import AppKit
 import SwiftUI
 
-enum PanelTab: Hashable {
-    case history
-    case pinboard(UUID)
-}
-
-@MainActor
-final class PanelState: ObservableObject {
-    @Published var query = "" { didSet { pushFilter() } }
-    @Published var tab: PanelTab = .history { didSet { selection = 0; scrollResetToken = UUID(); pushFilter() } }
-    @Published var kindFilter: ClipKind? { didSet { selection = 0; scrollResetToken = UUID(); pushFilter() } }
-    private var suspendPush = false
-    @Published var selection = 0 { didSet { onSelectionChange?() } }
-    @Published var cmdHeld = false
-    @Published var focusToken = UUID()
-    @Published var scrollResetToken = UUID()
-    @Published var editingPinboard: UUID?
-
-    var onSelectionChange: (() -> Void)?
-
-    private func pushFilter() {
-        guard !suspendPush else { return }
-        Store.shared.setFilter(ClipFilter(query: query, tab: tab, kind: kindFilter))
-    }
-
-    func prepareForShow() {
-        suspendPush = true
-        defer { suspendPush = false; pushFilter() }
-        query = ""
-        tab = .history
-        kindFilter = nil
-        selection = 0
-        cmdHeld = false
-        editingPinboard = nil
-        focusToken = UUID()
-        scrollResetToken = UUID()
-    }
-
-}
-
 final class KeyPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -265,34 +226,4 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
         return event
     }
-}
-
-// MARK: - Large preview (Space)
-
-@MainActor
-final class PreviewController {
-    static let shared = PreviewController()
-    private var panel: NSPanel?
-
-    var isOpen: Bool { panel?.isVisible ?? false }
-
-    func show(_ item: ClipItem, above barFrame: NSRect) {
-        let size = NSSize(width: 760, height: 500)
-        let frame = NSRect(x: barFrame.midX - size.width / 2, y: barFrame.maxY + 16, width: size.width, height: size.height)
-        if panel == nil {
-            let p = NSPanel(contentRect: frame, styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
-                            backing: .buffered, defer: false)
-            p.level = PanelController.aboveDockLevel
-            p.backgroundColor = .clear
-            p.isOpaque = false
-            p.hasShadow = true
-            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-            panel = p
-        }
-        panel?.contentView = NSHostingView(rootView: PreviewView(item: item))
-        panel?.setFrame(frame, display: true)
-        panel?.orderFront(nil)
-    }
-
-    func close() { panel?.orderOut(nil) }
 }

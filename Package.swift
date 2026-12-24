@@ -12,6 +12,7 @@ let package = Package(
                 .linkedFramework("Carbon"),
                 .linkedFramework("ServiceManagement"),
             ]
-        )
+        ),
+        .testTarget(name: "ClipnestTests", dependencies: ["Clipnest"]),
     ]
 )

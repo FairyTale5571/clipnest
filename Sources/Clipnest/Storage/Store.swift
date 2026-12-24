@@ -1,12 +1,6 @@
 import AppKit
 import Foundation
 
-struct ClipFilter: Equatable {
-    var query = ""
-    var tab: PanelTab = .history
-    var kind: ClipKind?
-}
-
 /// History + pinboards in SQLite (~/Library/Application Support/Clipnest/clipnest.sqlite).
 /// Raw pasteboard data lives next to it in blobs/. Nothing leaves the Mac.
 @MainActor
@@ -27,9 +21,22 @@ final class Store: ObservableObject {
     let blobDir: URL
     private var db: SQLite!
 
-    private init() {
-        dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Clipnest", isDirectory: true)
+    /// How long and how many items to keep; 0 means no limit.
+    struct Retention {
+        var keepDays = 0
+        var limit = 0
+
+        @MainActor static func fromSettings() -> Retention {
+            Retention(keepDays: AppSettings.shared.keepDays, limit: AppSettings.shared.historyLimit)
+        }
+    }
+
+    private let retention: @MainActor () -> Retention
+
+    /// The app uses `shared`; tests pass a temporary folder and their own limits.
+    init(dir: URL = AppPaths.data, retention: @escaping @MainActor () -> Retention = Retention.fromSettings) {
+        self.dir = dir
+        self.retention = retention
         blobDir = dir.appendingPathComponent("blobs", isDirectory: true)
         try? FileManager.default.createDirectory(at: blobDir, withIntermediateDirectories: true)
         // History may contain sensitive data: keep the folder private to this user.
@@ -231,7 +238,7 @@ final class Store: ObservableObject {
     /// If identical content is already stored, move it to the top and return true.
     func bump(hash: String, sourceBundleID: String?, sourceName: String?) -> Bool {
         guard let id = db.scalarString("SELECT id FROM items WHERE content_hash = ?", [hash]) else { return false }
-        try? db.run("UPDATE items SET date = ?, source_bundle = ?, source_name = ? WHERE id = ?",
+        _ = try? db.run("UPDATE items SET date = ?, source_bundle = ?, source_name = ? WHERE id = ?",
                     [Date().timeIntervalSince1970, sourceBundleID, sourceName, id])
         reload()
         return true
@@ -250,7 +257,7 @@ final class Store: ObservableObject {
     }
 
     func moveToTop(_ id: UUID) {
-        try? db.run("UPDATE items SET date = ? WHERE id = ?", [Date().timeIntervalSince1970, id.uuidString])
+        _ = try? db.run("UPDATE items SET date = ? WHERE id = ?", [Date().timeIntervalSince1970, id.uuidString])
         reload()
     }
 
@@ -260,7 +267,7 @@ final class Store: ObservableObject {
     }
 
     func togglePinToTop(_ id: UUID) {
-        try? db.run("UPDATE items SET pinned_at = CASE WHEN pinned_at IS NULL THEN ? ELSE NULL END WHERE id = ?",
+        _ = try? db.run("UPDATE items SET pinned_at = CASE WHEN pinned_at IS NULL THEN ? ELSE NULL END WHERE id = ?",
                     [Date().timeIntervalSince1970, id.uuidString])
         applyRetention(reload: false)
         reload()
@@ -273,14 +280,14 @@ final class Store: ObservableObject {
     }
 
     func applyRetention(reload shouldReload: Bool = true) {
-        let s = AppSettings.shared
+        let r = retention()
         var ids = Set<String>()
-        if s.keepDays > 0 {
-            let cutoff = Date().addingTimeInterval(-Double(s.keepDays) * 86_400).timeIntervalSince1970
+        if r.keepDays > 0 {
+            let cutoff = Date().addingTimeInterval(-Double(r.keepDays) * 86_400).timeIntervalSince1970
             ids.formUnion(unpinnedIDs("AND date < ?", [cutoff]))
         }
-        if s.historyLimit > 0 {
-            ids.formUnion(unpinnedIDs("ORDER BY date DESC LIMIT -1 OFFSET ?", [s.historyLimit]))
+        if r.limit > 0 {
+            ids.formUnion(unpinnedIDs("ORDER BY date DESC LIMIT -1 OFFSET ?", [r.limit]))
         }
         guard !ids.isEmpty else { return }
         deleteItems(Array(ids))
@@ -343,7 +350,7 @@ final class Store: ObservableObject {
         let removed = (try? db.run("DELETE FROM item_pinboards WHERE item_id = ? AND pinboard_id = ?",
                                    [id.uuidString, board.uuidString])) ?? 0
         if removed == 0 {
-            try? db.run("INSERT OR IGNORE INTO item_pinboards (item_id, pinboard_id) VALUES (?, ?)",
+            _ = try? db.run("INSERT OR IGNORE INTO item_pinboards (item_id, pinboard_id) VALUES (?, ?)",
                         [id.uuidString, board.uuidString])
         }
         applyRetention(reload: false)
@@ -353,7 +360,7 @@ final class Store: ObservableObject {
     @discardableResult
     func addPinboard(name: String = "Новый пинборд") -> Pinboard {
         let pb = Pinboard(name: name, colorIndex: pinboards.count % Pinboard.palette.count)
-        try? db.run("""
+        _ = try? db.run("""
             INSERT INTO pinboards (id, name, color_index, sort_order)
             VALUES (?, ?, ?, (SELECT coalesce(max(sort_order), 0) + 1 FROM pinboards))
             """, [pb.id.uuidString, pb.name, pb.colorIndex])
@@ -364,18 +371,18 @@ final class Store: ObservableObject {
     func renamePinboard(_ id: UUID, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        try? db.run("UPDATE pinboards SET name = ? WHERE id = ?", [trimmed, id.uuidString])
+        _ = try? db.run("UPDATE pinboards SET name = ? WHERE id = ?", [trimmed, id.uuidString])
         loadPinboards()
     }
 
     func setPinboardColor(_ id: UUID, colorIndex: Int) {
-        try? db.run("UPDATE pinboards SET color_index = ? WHERE id = ?", [colorIndex, id.uuidString])
+        _ = try? db.run("UPDATE pinboards SET color_index = ? WHERE id = ?", [colorIndex, id.uuidString])
         loadPinboards()
         reload()
     }
 
     func deletePinboard(_ id: UUID) {
-        try? db.run("DELETE FROM pinboards WHERE id = ?", [id.uuidString]) // item links go via ON DELETE CASCADE
+        _ = try? db.run("DELETE FROM pinboards WHERE id = ?", [id.uuidString]) // item links go via ON DELETE CASCADE
         loadPinboards()
         applyRetention(reload: false)
         reload()

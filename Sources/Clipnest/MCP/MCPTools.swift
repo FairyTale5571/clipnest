@@ -1,123 +1,21 @@
 import AppKit
 import Foundation
 
-/// MCP server over stdio: `Clipnest --mcp`.
-/// Reads the history database read-only. Every call is refused unless the user turned MCP on in Settings.
-enum MCPServer {
+/// The tools AI agents can call. Reads the history database read-only.
+enum MCPTools {
     private static let defaults = UserDefaults.standard
-    nonisolated(unsafe) private static var db: SQLite?
-    nonisolated(unsafe) private static var stdioClient: String?
-
-    private static let supportedVersions = ["2024-11-05", "2025-03-26", "2025-06-18"]
     private static let kinds = ClipKind.allCases.map(\.rawValue)
+    nonisolated(unsafe) private static var db: SQLite?
 
-    static var enabled: Bool { defaults.bool(forKey: "mcpEnabled") }
-    private static var writeAllowed: Bool { enabled && defaults.bool(forKey: "mcpAllowWrite") }
-
-    /// stdio transport (used by Claude Desktop, which launches servers as processes).
-    static func run() -> Never {
-        while let line = readLine(strippingNewline: true) {
-            guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            guard let data = line.data(using: .utf8),
-                  let msg = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                sendError(id: NSNull(), code: -32700, message: "Parse error")
-                continue
-            }
-            if (msg["method"] as? String) == "initialize" {
-                stdioClient = clientName(msg)
-                recordClient(stdioClient!)
-            }
-            if let response = process(msg, client: stdioClient) { send(response) }
-        }
-        exit(0)
-    }
-
-    // MARK: Clients (shared with the app through UserDefaults)
-
-    /// Allowed clients and when they were last seen.
-    static var clients: [String: Date] { defaults.dictionary(forKey: "mcpClients") as? [String: Date] ?? [:] }
-
-    static func isApproved(_ name: String) -> Bool { clients[name] != nil }
-
-    static func recordClient(_ name: String) {
-        var c = clients
-        c[name] = Date()
-        defaults.set(c, forKey: "mcpClients")
-    }
-
-    static func removeClient(_ name: String) {
-        var c = clients
-        c[name] = nil
-        defaults.set(c, forKey: "mcpClients")
-    }
-
-    static func clientName(_ msg: [String: Any]) -> String {
-        let info = (msg["params"] as? [String: Any])?["clientInfo"] as? [String: Any]
-        let name = (info?["title"] as? String) ?? (info?["name"] as? String) ?? ""
-        return name.isEmpty ? "Неизвестное приложение" : name
-    }
+    /// Where to look for the database; tests point it at a temporary folder.
+    nonisolated(unsafe) static var dataDir = AppPaths.data { didSet { db = nil } }
 
     private static func database() -> SQLite? {
-        if db == nil {
-            let path = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Clipnest/clipnest.sqlite").path
-            db = try? SQLite(path: path, readOnly: true)
-        }
+        if db == nil { db = try? SQLite(path: dataDir.appendingPathComponent("clipnest.sqlite").path, readOnly: true) }
         return db
     }
 
-    // MARK: JSON-RPC
-
-    /// Handles one JSON-RPC message; returns the response, or nil for notifications.
-    static func process(_ msg: [String: Any], client: String?) -> [String: Any]? {
-        let method = msg["method"] as? String ?? ""
-        let params = msg["params"] as? [String: Any] ?? [:]
-        guard let id = msg["id"] else { return nil } // notification (e.g. notifications/initialized)
-
-        switch method {
-        case "initialize":
-            let requested = params["protocolVersion"] as? String ?? ""
-            return reply(id, [
-                "protocolVersion": supportedVersions.contains(requested) ? requested : supportedVersions.last!,
-                "capabilities": ["tools": [String: Any]()],
-                "serverInfo": ["name": "clipnest", "title": "Clipnest clipboard history", "version": "1.0"],
-                "instructions": "Clipboard history of this Mac (local). Use search_clipboard or list_recent to find items, get_item for full content. Passwords and excluded apps are never stored.",
-            ])
-        case "ping":
-            return reply(id, [String: Any]())
-        case "tools/list":
-            return reply(id, ["tools": toolDefinitions()])
-        case "tools/call":
-            let name = params["name"] as? String ?? ""
-            let args = params["arguments"] as? [String: Any] ?? [:]
-            if let client { recordClient(client) }
-            return reply(id, callTool(name, args, client: client))
-        default:
-            return errorResponse(id: id, code: -32601, message: "Method not found: \(method)")
-        }
-    }
-
-    private static func reply(_ id: Any, _ result: Any) -> [String: Any] {
-        ["jsonrpc": "2.0", "id": id, "result": result]
-    }
-
-    static func errorResponse(id: Any?, code: Int, message: String) -> [String: Any] {
-        ["jsonrpc": "2.0", "id": id ?? NSNull(), "error": ["code": code, "message": message]]
-    }
-
-    private static func sendError(id: Any, code: Int, message: String) {
-        send(errorResponse(id: id, code: code, message: message))
-    }
-
-    private static func send(_ obj: [String: Any]) {
-        guard var data = try? JSONSerialization.data(withJSONObject: obj, options: [.withoutEscapingSlashes]) else { return }
-        data.append(0x0A)
-        FileHandle.standardOutput.write(data)
-    }
-
-    // MARK: Tools
-
-    private static func toolDefinitions() -> [[String: Any]] {
+    static func definitions() -> [[String: Any]] {
         let kindProp: [String: Any] = ["type": "string", "enum": kinds, "description": "Only items of this type."]
         let limitProp: [String: Any] = ["type": "integer", "minimum": 1, "maximum": 100, "description": "Max items (default 20)."]
         let readOnly: [String: Any] = ["readOnlyHint": true, "openWorldHint": false]
@@ -160,7 +58,7 @@ enum MCPServer {
                 "annotations": readOnly,
             ],
         ]
-        if writeAllowed {
+        if MCPServer.writeAllowed {
             tools.append([
                 "name": "copy_to_clipboard",
                 "title": "Copy text to clipboard",
@@ -174,15 +72,15 @@ enum MCPServer {
         return tools
     }
 
-    private static func callTool(_ name: String, _ args: [String: Any], client: String?) -> [String: Any] {
-        guard enabled else {
+    static func call(_ name: String, _ args: [String: Any], client: String?) -> [String: Any] {
+        guard MCPServer.enabled else {
             return textResult("MCP access is turned off. The user can enable it in Clipnest → Settings → MCP.", isError: true)
         }
         defaults.set(Date(), forKey: "mcpLastAccess")
         defaults.set(client.map { "\(name) (\($0))" } ?? name, forKey: "mcpLastTool")
 
         if name == "copy_to_clipboard" {
-            guard writeAllowed else { return textResult("Writing to the clipboard is not allowed in Clipnest settings.", isError: true) }
+            guard MCPServer.writeAllowed else { return textResult("Writing to the clipboard is not allowed in Clipnest settings.", isError: true) }
             guard let text = args["text"] as? String, !text.isEmpty else { return textResult("`text` is required.", isError: true) }
             let write = {
                 let pb = NSPasteboard.general
@@ -341,8 +239,7 @@ enum MCPServer {
         try? db.query("SELECT type, file FROM representations WHERE item_id = ? ORDER BY item_index, rep_index", [itemID]) { r in
             files.append((r.string(0) ?? "", r.string(1) ?? ""))
         }
-        let blobDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Clipnest/blobs")
+        let blobDir = dataDir.appendingPathComponent("blobs")
         for preferred in ["public.png", "public.tiff", "public.jpeg", "public.heic"] {
             guard let f = files.first(where: { $0.type == preferred }),
                   let data = try? Data(contentsOf: blobDir.appendingPathComponent(f.file)) else { continue }
