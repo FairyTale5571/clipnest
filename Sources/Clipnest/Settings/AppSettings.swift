@@ -31,6 +31,7 @@ final class AppSettings: ObservableObject {
     @Published var pasteDirectly: Bool { didSet { d.set(pasteDirectly, forKey: "pasteDirectly") } }
     @Published var ignoreConfidential: Bool { didSet { d.set(ignoreConfidential, forKey: "ignoreConfidential") } }
     @Published var linkPreviews: Bool { didSet { d.set(linkPreviews, forKey: "linkPreviews") } }
+    @Published var autoUpdate: Bool { didSet { d.set(autoUpdate, forKey: "autoUpdate"); if autoUpdate { Updater.shared.checkInBackground() } } }
     @Published var excludedApps: [String] { didSet { d.set(excludedApps, forKey: "excludedApps") } }
     @Published var paused: Bool { didSet { d.set(paused, forKey: "paused") } }
     @Published var copyScreenshots: Bool { didSet { d.set(copyScreenshots, forKey: "copyScreenshots"); onCaptureChange?() } }
@@ -47,6 +48,7 @@ final class AppSettings: ObservableObject {
             "pasteDirectly": true,
             "ignoreConfidential": true,
             "linkPreviews": true,
+            "autoUpdate": true,
             "excludedApps": Self.defaultExcluded,
             "paused": false,
             "copyScreenshots": true,
@@ -60,6 +62,7 @@ final class AppSettings: ObservableObject {
         historyLimit = d.integer(forKey: "historyLimit")
         pasteDirectly = d.bool(forKey: "pasteDirectly")
         ignoreConfidential = d.bool(forKey: "ignoreConfidential")
+        autoUpdate = d.bool(forKey: "autoUpdate")
         linkPreviews = d.bool(forKey: "linkPreviews")
         excludedApps = d.stringArray(forKey: "excludedApps") ?? Self.defaultExcluded
         paused = d.bool(forKey: "paused")

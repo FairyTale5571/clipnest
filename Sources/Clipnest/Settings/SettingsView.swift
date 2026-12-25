@@ -29,6 +29,10 @@ struct SettingsView: View {
                 if let error = launchAtLogin.error {
                     Text(error).font(.callout).foregroundStyle(.orange)
                 }
+                Toggle(isOn: $settings.autoUpdate) {
+                    Text(L("Обновлять автоматически"))
+                    Text(L("Установлена версия %@", Updater.currentVersion))
+                }
                 Picker(L("Открыть Clipnest"), selection: $settings.hotKey) {
                     ForEach(HotKeyPreset.allCases) { Text($0.title).tag($0) }
                 }

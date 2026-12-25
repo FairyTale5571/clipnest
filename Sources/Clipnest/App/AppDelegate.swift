@@ -62,7 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if settings.pasteDirectly && !Paster.isTrusted { Paster.requestTrust() }
         }
         // After launch has finished: the alert blocks until it is answered.
-        DispatchQueue.main.async { LaunchAtLogin.shared.askOnFirstLaunch() }
+        DispatchQueue.main.async {
+            LaunchAtLogin.shared.askOnFirstLaunch()
+            Updater.shared.start()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -92,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(pauseItem)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: L("Настройки…"), action: #selector(openSettings), keyEquivalent: ","))
+        menu.addItem(NSMenuItem(title: L("Проверить обновления…"), action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: L("Очистить историю…"), action: #selector(clearHistory), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: L("Выйти"), action: #selector(quit), keyEquivalent: "q"))
@@ -108,6 +112,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Let the status menu close first so the panel can become key.
         DispatchQueue.main.async { PanelController.shared.show() }
     }
+
+    var isSettingsVisible: Bool { settingsWindow?.isVisible ?? false }
+
+    @objc private func checkForUpdates() { Updater.shared.checkManually() }
 
     @objc private func togglePause() { AppSettings.shared.paused.toggle() }
 

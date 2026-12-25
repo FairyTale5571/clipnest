@@ -129,3 +129,15 @@
 "Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации. Ради превью Clipnest открывает скопированные ссылки, и сайт видит ваш IP-адрес. Локальные адреса и ссылки с токенами не открываются." = "Nothing is saved from these apps. History is stored only on this Mac (an SQLite database in ~/Library/Application Support/Clipnest) and is never synced. To show previews, Clipnest opens the links you copy, and the site sees your IP address. Local addresses and links with tokens are not opened.";
 "Загружать превью ссылок" = "Load link previews";
 "Только что" = "Just now";
+"Проверить обновления…" = "Check for Updates…";
+"Обновлять автоматически" = "Update automatically";
+"Установлена версия %@" = "Version %@ installed";
+"Перенесите Clipnest в папку «Программы», чтобы он мог обновляться." = "Move Clipnest to the Applications folder so it can update itself.";
+"Обновление уже загружается." = "An update is already downloading.";
+"У вас последняя версия Clipnest: %@." = "You have the latest version of Clipnest: %@.";
+"Доступен Clipnest %@" = "Clipnest %@ is available";
+"Сейчас установлена версия %@. Clipnest загрузит обновление и перезапустится." = "You have version %@. Clipnest will download the update and restart.";
+"Обновить" = "Update";
+"Не удалось обновить Clipnest" = "Couldn’t update Clipnest";
+"Новую версию можно скачать со страницы релизов." = "You can download the new version from the releases page.";
+"Открыть страницу" = "Open Page";
