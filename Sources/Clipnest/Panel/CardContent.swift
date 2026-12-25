@@ -13,13 +13,7 @@ struct CardContent: View {
                 .foregroundStyle(.primary)
                 .padding(12)
         case .link:
-            let raw = item.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: "globe").font(.system(size: 30, weight: .light)).foregroundStyle(.blue)
-                Text(URL(string: raw)?.host ?? raw).font(.system(size: 14, weight: .semibold)).lineLimit(2)
-                Text(raw).font(.system(size: 11)).foregroundStyle(.blue).lineLimit(4)
-            }
-            .padding(12)
+            LinkContent(item: item)
         case .image:
             if let img = ThumbnailCache.thumbnail(for: item) {
                 Image(nsImage: img).resizable().scaledToFit()
@@ -42,6 +36,40 @@ struct CardContent: View {
     private func placeholder(_ symbol: String) -> some View {
         Image(systemName: symbol).font(.system(size: 36, weight: .light)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The page's picture and title; just the address until they are loaded.
+struct LinkContent: View {
+    let item: ClipItem
+
+    var body: some View {
+        let raw = item.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let title = item.linkPreview?.title ?? item.linkURL?.host ?? raw
+        let image = ThumbnailCache.thumbnail(for: item)
+        Group {
+            if let image, image.size.width >= 200 {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 122)
+                        .overlay { Image(nsImage: image).resizable().scaledToFill() }
+                        .clipped()
+                    Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
+                        .padding(.horizontal, 12).padding(.top, 8)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let image {
+                        Image(nsImage: image).resizable().scaledToFit().frame(width: 36, height: 36)
+                    } else {
+                        Image(systemName: "globe").font(.system(size: 30, weight: .light)).foregroundStyle(.blue)
+                    }
+                    Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                    Text(raw).font(.system(size: 11)).foregroundStyle(.blue).lineLimit(4)
+                }
+                .padding(12)
+            }
+        }
+        .onAppear { LinkPreviewLoader.shared.loadIfNeeded(item) }
     }
 }
 

@@ -85,6 +85,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle(L("Игнорировать пароли и скрытые данные"), isOn: $settings.ignoreConfidential)
+                Toggle(L("Загружать превью ссылок"), isOn: $settings.linkPreviews)
                 ForEach(settings.excludedApps, id: \.self) { bid in
                     HStack {
                         if let icon = AppIconCache.icon(bid) {
@@ -104,7 +105,7 @@ struct SettingsView: View {
             } header: {
                 Text(L("Конфиденциальность"))
             } footer: {
-                Text(L("Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации, Clipnest не обращается к сети."))
+                Text(L("Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации. Ради превью Clipnest открывает скопированные ссылки, и сайт видит ваш IP-адрес. Локальные адреса и ссылки с токенами не открываются."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

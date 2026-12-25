@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 /// History + pinboards in SQLite (~/Library/Application Support/Clipnest/clipnest.sqlite).
-/// Raw pasteboard data lives next to it in blobs/. Nothing leaves the Mac.
+/// Raw pasteboard data lives next to it in blobs/. The history itself never leaves the Mac.
 @MainActor
 final class Store: ObservableObject {
     static let shared = Store()
@@ -68,6 +68,9 @@ final class Store: ObservableObject {
         }
         if version < 2 {
             try db.transaction { try db.exec(Schema.v2) }
+        }
+        if version < 3 {
+            try db.transaction { try db.exec(Schema.v3) }
         }
     }
 
@@ -169,8 +172,8 @@ final class Store: ObservableObject {
         SELECT i.id, i.kind, i.date, i.text, i.file_paths, i.image_w, i.image_h,
                i.source_bundle, i.source_name, i.content_hash,
                (SELECT group_concat(pinboard_id) FROM item_pinboards p WHERE p.item_id = i.id),
-               i.pinned_at
-        FROM items i
+               i.pinned_at, l.item_id, l.title, l.file
+        FROM items i LEFT JOIN link_previews l ON l.item_id = i.id
         """
         if !conditions.isEmpty { sql += " WHERE " + conditions.joined(separator: " AND ") }
         // Pinned items first (most recently pinned on top), then the rest by date.
@@ -189,7 +192,8 @@ final class Store: ObservableObject {
                 out.append(ClipItem(id: id, kind: kind, date: Date(timeIntervalSince1970: r.double(2)), text: r.string(3),
                                     filePaths: paths, imageSize: size, sourceBundleID: r.string(7),
                                     sourceName: r.string(8), contentHash: r.string(9) ?? "", pinboards: boards,
-                                    pinnedAt: r.optDouble(11).map(Date.init(timeIntervalSince1970:))))
+                                    pinnedAt: r.optDouble(11).map(Date.init(timeIntervalSince1970:)),
+                                    linkPreview: r.isNull(12) ? nil : LinkPreview(title: r.string(13), imageFile: r.string(14))))
             }
         } catch {
             NSLog("Clipnest: query failed: \(error)")
@@ -256,6 +260,25 @@ final class Store: ObservableObject {
         reload()
     }
 
+    /// Saves a loaded preview; does nothing if the item was deleted in the meantime.
+    func setLinkPreview(_ id: UUID, title: String?, image: Data?) {
+        guard db.scalarInt("SELECT 1 FROM items WHERE id = ?", [id.uuidString]) != nil else { return }
+        var file: String?
+        if let image {
+            let name = "\(id.uuidString)-preview"
+            if (try? image.write(to: blobURL(name))) != nil { file = name }
+        }
+        do {
+            try db.run("INSERT OR REPLACE INTO link_previews (item_id, title, file) VALUES (?, ?, ?)", [id.uuidString, title, file])
+        } catch {
+            NSLog("Clipnest: saving a link preview failed: \(error)")
+            if let file { try? FileManager.default.removeItem(at: blobURL(file)) }
+            return
+        }
+        ThumbnailCache.forget(id)
+        reload()
+    }
+
     func moveToTop(_ id: UUID) {
         _ = try? db.run("UPDATE items SET date = ? WHERE id = ?", [Date().timeIntervalSince1970, id.uuidString])
         reload()
@@ -311,7 +334,10 @@ final class Store: ObservableObject {
         do {
             try db.transaction {
                 for id in ids {
-                    try db.query("SELECT file FROM representations WHERE item_id = ?", [id]) { r in
+                    try db.query("""
+                        SELECT file FROM representations WHERE item_id = ?1
+                        UNION ALL SELECT file FROM link_previews WHERE item_id = ?1
+                        """, [id]) { r in
                         if let f = r.string(0) { files.append(f) }
                     }
                     try db.run("DELETE FROM items WHERE id = ?", [id])
@@ -327,7 +353,7 @@ final class Store: ObservableObject {
 
     private func removeOrphanBlobs() {
         var referenced = Set<String>()
-        try? db.query("SELECT file FROM representations") { r in if let f = r.string(0) { referenced.insert(f) } }
+        try? db.query("SELECT file FROM representations UNION ALL SELECT file FROM link_previews") { r in if let f = r.string(0) { referenced.insert(f) } }
         let files = (try? FileManager.default.contentsOfDirectory(atPath: blobDir.path)) ?? []
         for f in files where !referenced.contains(f) {
             try? FileManager.default.removeItem(at: blobURL(f))

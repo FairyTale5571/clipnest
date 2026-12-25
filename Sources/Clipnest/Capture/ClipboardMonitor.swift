@@ -121,11 +121,13 @@ final class ClipboardMonitor {
             reps.append(r)
         }
 
-        store.add(ClipItem(
+        let item = ClipItem(
             id: id, kind: kind, date: Date(), text: text, filePaths: filePaths, imageSize: imageSize,
             sourceBundleID: sourceID, sourceName: sourceName,
             contentHash: hash
-        ), reps: reps)
+        )
+        store.add(item, reps: reps)
+        LinkPreviewLoader.shared.loadIfNeeded(item)
     }
 
     static func classify(_ s: String) -> ClipKind {

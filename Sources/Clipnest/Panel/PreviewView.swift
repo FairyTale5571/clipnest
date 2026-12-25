@@ -33,11 +33,20 @@ struct PreviewView: View {
         switch item.kind {
         case .text, .link:
             ScrollView {
-                Text(item.text ?? "")
-                    .font(.system(size: 13, design: item.kind == .text ? .monospaced : .default))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
+                VStack(alignment: .leading, spacing: 12) {
+                    if let img = ThumbnailCache.fullImage(for: item) {
+                        Image(nsImage: img).resizable().scaledToFit()
+                            .frame(maxWidth: img.size.width, maxHeight: 320, alignment: .leading)
+                    }
+                    if let title = item.linkPreview?.title {
+                        Text(title).font(.system(size: 16, weight: .semibold)).textSelection(.enabled)
+                    }
+                    Text(item.text ?? "")
+                        .font(.system(size: 13, design: item.kind == .text ? .monospaced : .default))
+                        .textSelection(.enabled)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
             }
         case .image:
             if let img = ThumbnailCache.fullImage(for: item) {

@@ -20,6 +20,12 @@ struct ClipItem: Identifiable, Hashable {
     var pinboards: Set<UUID> = []
     /// Set when the item is pinned to the top of the list.
     var pinnedAt: Date? = nil
+    /// Set once the page of a link has been loaded.
+    var linkPreview: LinkPreview? = nil
+
+    var linkURL: URL? {
+        kind == .link ? URL(string: text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") : nil
+    }
 
     var isPinnedToTop: Bool { pinnedAt != nil }
     /// Kept forever: pinned to the top or saved to a pinboard.
@@ -44,7 +50,8 @@ struct ClipItem: Identifiable, Hashable {
             let n = text?.count ?? 0
             return "\(n) \(plural(n, "символ|символа|символов"))"
         case .link:
-            return URL(string: text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")?.host ?? ""
+            guard let url = linkURL, let host = url.host else { return "" }
+            return (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) + (url.path == "/" ? "" : url.path)
         case .image:
             if let s = imageSize { return "\(Int(s.width)) × \(Int(s.height))" }
             return ""

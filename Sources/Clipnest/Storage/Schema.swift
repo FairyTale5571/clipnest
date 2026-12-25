@@ -1,5 +1,14 @@
 /// Database schema, one script per version (PRAGMA user_version).
 enum Schema {
+    static let v3 = """
+    CREATE TABLE link_previews (
+        item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+        title   TEXT,
+        file    TEXT
+    );
+    PRAGMA user_version = 3;
+    """
+
     static let v2 = """
     ALTER TABLE items ADD COLUMN pinned_at REAL;
     PRAGMA user_version = 2;

@@ -22,6 +22,8 @@ enum ThumbnailCache {
             guard item.filePaths?.count == 1, let p = item.filePaths?.first,
                   imageExtensions.contains((p as NSString).pathExtension.lowercased()) else { return nil }
             return NSImage(contentsOfFile: p)
+        case .link:
+            return item.linkPreview?.imageFile.flatMap { NSImage(contentsOf: Store.shared.blobURL($0)) }
         default:
             return nil
         }

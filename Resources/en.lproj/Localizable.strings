@@ -126,5 +126,6 @@
 "Игнорировать пароли и скрытые данные" = "Ignore passwords and concealed data";
 "Добавить приложение…" = "Add App…";
 "Конфиденциальность" = "Privacy";
-"Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации, Clipnest не обращается к сети." = "Nothing is saved from these apps. History is stored only on this Mac (an SQLite database in ~/Library/Application Support/Clipnest) and is never synced. Clipnest doesn’t access the internet.";
+"Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации. Ради превью Clipnest открывает скопированные ссылки, и сайт видит ваш IP-адрес. Локальные адреса и ссылки с токенами не открываются." = "Nothing is saved from these apps. History is stored only on this Mac (an SQLite database in ~/Library/Application Support/Clipnest) and is never synced. To show previews, Clipnest opens the links you copy, and the site sees your IP address. Local addresses and links with tokens are not opened.";
+"Загружать превью ссылок" = "Load link previews";
 "Только что" = "Just now";

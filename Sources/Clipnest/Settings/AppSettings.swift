@@ -30,6 +30,7 @@ final class AppSettings: ObservableObject {
     @Published var historyLimit: Int { didSet { d.set(historyLimit, forKey: "historyLimit"); onRetentionChange?() } }
     @Published var pasteDirectly: Bool { didSet { d.set(pasteDirectly, forKey: "pasteDirectly") } }
     @Published var ignoreConfidential: Bool { didSet { d.set(ignoreConfidential, forKey: "ignoreConfidential") } }
+    @Published var linkPreviews: Bool { didSet { d.set(linkPreviews, forKey: "linkPreviews") } }
     @Published var excludedApps: [String] { didSet { d.set(excludedApps, forKey: "excludedApps") } }
     @Published var paused: Bool { didSet { d.set(paused, forKey: "paused") } }
     @Published var copyScreenshots: Bool { didSet { d.set(copyScreenshots, forKey: "copyScreenshots"); onCaptureChange?() } }
@@ -45,6 +46,7 @@ final class AppSettings: ObservableObject {
             "historyLimit": 1000,
             "pasteDirectly": true,
             "ignoreConfidential": true,
+            "linkPreviews": true,
             "excludedApps": Self.defaultExcluded,
             "paused": false,
             "copyScreenshots": true,
@@ -58,6 +60,7 @@ final class AppSettings: ObservableObject {
         historyLimit = d.integer(forKey: "historyLimit")
         pasteDirectly = d.bool(forKey: "pasteDirectly")
         ignoreConfidential = d.bool(forKey: "ignoreConfidential")
+        linkPreviews = d.bool(forKey: "linkPreviews")
         excludedApps = d.stringArray(forKey: "excludedApps") ?? Self.defaultExcluded
         paused = d.bool(forKey: "paused")
         copyScreenshots = d.bool(forKey: "copyScreenshots")
