@@ -76,7 +76,7 @@ struct FileContent: View {
                     }
                 }
                 if paths.count > 5 {
-                    Text("и ещё \(paths.count - 5)").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text(L("и ещё %@", String(paths.count - 5))).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
             .padding(12)

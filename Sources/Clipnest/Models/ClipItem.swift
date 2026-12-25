@@ -42,7 +42,7 @@ struct ClipItem: Identifiable, Hashable {
         switch kind {
         case .text:
             let n = text?.count ?? 0
-            return "\(n) \(ruPlural(n, "символ", "символа", "символов"))"
+            return "\(n) \(plural(n, "символ|символа|символов"))"
         case .link:
             return URL(string: text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")?.host ?? ""
         case .image:
@@ -54,7 +54,7 @@ struct ClipItem: Identifiable, Hashable {
                let size = (try? FileManager.default.attributesOfItem(atPath: p))?[.size] as? Int64 {
                 return ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
             }
-            return "\(n) \(ruPlural(n, "файл", "файла", "файлов"))"
+            return "\(n) \(plural(n, "файл|файла|файлов"))"
         case .color:
             if let c = NSColor(hex: text ?? "")?.usingColorSpace(.sRGB) {
                 return "RGB \(Int(c.redComponent * 255)), \(Int(c.greenComponent * 255)), \(Int(c.blueComponent * 255))"

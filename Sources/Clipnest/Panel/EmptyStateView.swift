@@ -18,14 +18,14 @@ struct EmptyStateView: View {
     }
 
     private var title: String {
-        if !state.query.isEmpty || state.kindFilter != nil { return "Ничего не найдено" }
-        if case .pinboard = state.tab { return "Пинборд пуст" }
-        return "История пуста"
+        if !state.query.isEmpty || state.kindFilter != nil { return L("Ничего не найдено") }
+        if case .pinboard = state.tab { return L("Пинборд пуст") }
+        return L("История пуста")
     }
 
     private var subtitle: String {
-        if !state.query.isEmpty || state.kindFilter != nil { return "Попробуйте другой запрос или тип" }
-        if case .pinboard = state.tab { return "Добавляйте записи через контекстное меню карточки" }
-        return "Скопируйте что-нибудь — оно появится здесь"
+        if !state.query.isEmpty || state.kindFilter != nil { return L("Попробуйте другой запрос или тип") }
+        if case .pinboard = state.tab { return L("Добавляйте записи через контекстное меню карточки") }
+        return L("Скопируйте что-нибудь — оно появится здесь")
     }
 }

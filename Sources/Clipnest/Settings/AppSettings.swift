@@ -6,10 +6,10 @@ final class AppSettings: ObservableObject {
     private let d = UserDefaults.standard
 
     static let keepOptions: [(days: Int, title: String)] = [
-        (1, "День"), (7, "Неделю"), (30, "Месяц"), (365, "Год"), (0, "Всегда"),
+        (1, L("День")), (7, L("Неделю")), (30, L("Месяц")), (365, L("Год")), (0, L("Всегда")),
     ]
     static let limitOptions: [(count: Int, title: String)] = [
-        (100, "100"), (500, "500"), (1000, "1 000"), (5000, "5 000"), (0, "Без ограничений"),
+        (100, "100"), (500, "500"), (1000, number(1000)), (5000, number(5000)), (0, L("Без ограничений")),
     ]
     static let defaultExcluded = [
         "com.apple.keychainaccess",

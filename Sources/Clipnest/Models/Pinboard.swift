@@ -9,7 +9,7 @@ struct Pinboard: Codable, Identifiable, Hashable {
         .systemRed, .systemOrange, .systemYellow, .systemGreen,
         .systemTeal, .systemBlue, .systemPurple, .systemPink,
     ]
-    static let paletteNames = ["Красный", "Оранжевый", "Жёлтый", "Зелёный", "Бирюзовый", "Синий", "Фиолетовый", "Розовый"]
+    static let paletteNames = [L("Красный"), L("Оранжевый"), L("Жёлтый"), L("Зелёный"), L("Бирюзовый"), L("Синий"), L("Фиолетовый"), L("Розовый")]
 
     var color: NSColor { Pinboard.palette[colorIndex % Pinboard.palette.count] }
 }

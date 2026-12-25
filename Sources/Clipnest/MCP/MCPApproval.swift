@@ -6,10 +6,10 @@ enum MCPApproval {
     static func ask(client: String) -> Bool {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Разрешить «\(client)» доступ к Clipnest?"
-        alert.informativeText = "Приложение сможет искать и читать историю буфера обмена. Прочитанное может быть отправлено в облачную ИИ-модель."
-        alert.addButton(withTitle: "Разрешить")
-        alert.addButton(withTitle: "Отклонить")
+        alert.messageText = L("Разрешить «%@» доступ к Clipnest?", client)
+        alert.informativeText = L("Приложение сможет искать и читать историю буфера обмена. Прочитанное может быть отправлено в облачную ИИ-модель.")
+        alert.addButton(withTitle: L("Разрешить"))
+        alert.addButton(withTitle: L("Отклонить"))
         alert.icon = NSImage(systemSymbolName: "lock.shield", accessibilityDescription: nil)
         return alert.runModal() == .alertFirstButtonReturn
     }

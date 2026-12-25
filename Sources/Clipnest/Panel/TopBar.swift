@@ -11,7 +11,7 @@ struct TopBar: View {
         HStack(spacing: 12) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Поиск", text: $state.query)
+                TextField(L("Поиск"), text: $state.query)
                     .textFieldStyle(.plain)
                     .focused(searchFocused)
                 if !state.query.isEmpty {
@@ -28,7 +28,7 @@ struct TopBar: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    TabChip(title: "История", systemImage: "clock", color: nil, active: state.tab == .history) {
+                    TabChip(title: L("История"), systemImage: "clock", color: nil, active: state.tab == .history) {
                         state.tab = .history
                     }
                     ForEach(store.pinboards) { pb in
@@ -43,7 +43,7 @@ struct TopBar: View {
                             .background(Circle().fill(Color.primary.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
-                    .help("Новый пинборд")
+                    .help(L("Новый пинборд"))
                 }
                 .padding(.vertical, 2)
             }
@@ -51,29 +51,29 @@ struct TopBar: View {
             Spacer(minLength: 0)
 
             if settings.paused {
-                Label("Пауза", systemImage: "pause.circle.fill")
+                Label(L("Пауза"), systemImage: "pause.circle.fill")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.orange)
             }
 
             Menu {
-                Button("Все типы") { state.kindFilter = nil }
+                Button(L("Все типы")) { state.kindFilter = nil }
                 Divider()
                 ForEach(ClipKind.allCases) { k in
                     Button { state.kindFilter = k } label: { Label(k.pluralTitle, systemImage: k.symbol) }
                 }
             } label: {
-                Label(state.kindFilter?.pluralTitle ?? "Все типы",
+                Label(state.kindFilter?.pluralTitle ?? L("Все типы"),
                       systemImage: state.kindFilter?.symbol ?? "line.3.horizontal.decrease.circle")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
 
             Menu {
-                Button(settings.paused ? "Возобновить сбор" : "Приостановить сбор") { settings.paused.toggle() }
-                Button("Настройки…") { AppDelegate.shared.openSettings() }
+                Button(settings.paused ? L("Возобновить сбор") : L("Приостановить сбор")) { settings.paused.toggle() }
+                Button(L("Настройки…")) { AppDelegate.shared.openSettings() }
                 Divider()
-                Button("Выйти из Clipnest") { NSApp.terminate(nil) }
+                Button(L("Выйти из Clipnest")) { NSApp.terminate(nil) }
             } label: {
                 Image(systemName: "ellipsis.circle").font(.system(size: 15))
             }

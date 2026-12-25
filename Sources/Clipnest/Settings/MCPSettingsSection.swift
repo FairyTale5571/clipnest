@@ -19,8 +19,8 @@ struct MCPSettingsSection: View {
             Section {
                 Toggle(isOn: $settings.mcpEnabled) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Включить MCP")
-                        Text("Разрешите ИИ-приложениям подключаться к Clipnest. Доступ к истории и пинбордам получат только одобренные вами приложения.")
+                        Text(L("Включить MCP"))
+                        Text(L("Разрешите ИИ-приложениям подключаться к Clipnest. Доступ к истории и пинбордам получат только одобренные вами приложения."))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -30,13 +30,13 @@ struct MCPSettingsSection: View {
                 if settings.mcpEnabled {
                     if editingPort {
                         HStack {
-                            Text("Порт")
+                            Text(L("Порт"))
                             TextField("", text: $portDraft)
                                 .frame(width: 90)
                                 .onSubmit(savePort)
                             Spacer()
-                            Button("Отмена") { editingPort = false }
-                            Button("Сохранить", action: savePort).keyboardShortcut(.defaultAction)
+                            Button(L("Отмена")) { editingPort = false }
+                            Button(L("Сохранить"), action: savePort).keyboardShortcut(.defaultAction)
                         }
                     } else {
                         HStack(spacing: 8) {
@@ -47,12 +47,12 @@ struct MCPSettingsSection: View {
                                 .font(.system(.body, design: .monospaced))
                                 .textSelection(.enabled)
                             Spacer()
-                            Button(copied ? "Скопировано" : "Копировать") {
+                            Button(copied ? L("Скопировано") : L("Копировать")) {
                                 MCPConnect.copy(MCPConnect.url)
                                 copied = true
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                             }
-                            Button("Изменить") {
+                            Button(L("Изменить")) {
                                 portDraft = String(settings.mcpPort)
                                 editingPort = true
                             }
@@ -61,16 +61,16 @@ struct MCPSettingsSection: View {
                     if let error = status.error {
                         Text(error).font(.caption).foregroundStyle(.red)
                     }
-                    Toggle("Разрешить агентам записывать в буфер обмена", isOn: $settings.mcpAllowWrite)
+                    Toggle(L("Разрешить агентам записывать в буфер обмена"), isOn: $settings.mcpAllowWrite)
                 }
             } header: {
-                Text("MCP и ИИ-инструменты")
+                Text(L("MCP и ИИ-инструменты"))
             }
 
             if settings.mcpEnabled {
                 Section {
                     if clients.isEmpty {
-                        Text("Ничего не подключено")
+                        Text(L("Ничего не подключено"))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 10)
@@ -80,11 +80,11 @@ struct MCPSettingsSection: View {
                                 Image(systemName: "sparkles").foregroundStyle(.secondary)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(client.name)
-                                    Text("Активность: \(TimeAgo.string(client.seen).lowercased())")
+                                    Text(L("Активность: %@", TimeAgo.string(client.seen).lowercased()))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Button("Отключить") {
+                                Button(L("Отключить")) {
                                     MCPServer.removeClient(client.name)
                                     MCPHTTPServer.shared.revoke(client.name)
                                     refresh()
@@ -97,23 +97,23 @@ struct MCPSettingsSection: View {
                         HStack {
                             Text(lastAccess).font(.caption).foregroundStyle(.secondary)
                             Spacer()
-                            Menu("Подключить ИИ-инструмент…") {
+                            Menu(L("Подключить ИИ-инструмент…")) {
                                 ForEach(MCPConnect.Tool.allCases) { tool in
                                     Button(tool.title) { message = MCPConnect.connect(tool) }
                                 }
                                 Divider()
-                                Button("Скопировать JSON-конфигурацию") {
+                                Button(L("Скопировать JSON-конфигурацию")) {
                                     MCPConnect.copyJSONConfig()
-                                    message = "Конфигурация скопирована. Вставьте её в настройки MCP вашего приложения."
+                                    message = L("Конфигурация скопирована. Вставьте её в настройки MCP вашего приложения.")
                                 }
                             }
                             .fixedSize()
                         }
                         if !MCPConnect.isInApplications {
-                            Text("Перенесите Clipnest в папку «Программы» перед подключением — иначе пути в настройках сломаются при переносе.")
+                            Text(L("Перенесите Clipnest в папку «Программы» перед подключением — иначе пути в настройках сломаются при переносе."))
                                 .font(.caption).foregroundStyle(.orange)
                         }
-                        Text("Всё, что прочитает агент, может уйти в облачную модель. Пароли и данные из исключённых приложений в историю не попадают.")
+                        Text(L("Всё, что прочитает агент, может уйти в облачную модель. Пароли и данные из исключённых приложений в историю не попадают."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -121,7 +121,7 @@ struct MCPSettingsSection: View {
         }
         .onAppear(perform: refresh)
         .onReceive(tick) { _ in refresh() }
-        .alert("Подключение", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+        .alert(L("Подключение"), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK") { message = nil }
         } message: {
             Text(message ?? "")
@@ -132,7 +132,7 @@ struct MCPSettingsSection: View {
         clients = MCPServer.clients.map { ($0.key, $0.value) }.sorted { $0.seen > $1.seen }
         if let date = UserDefaults.standard.object(forKey: "mcpLastAccess") as? Date {
             let tool = UserDefaults.standard.string(forKey: "mcpLastTool") ?? ""
-            lastAccess = "Последний запрос \(TimeAgo.string(date).lowercased()): \(tool)"
+            lastAccess = L("Последний запрос %@: %@", TimeAgo.string(date).lowercased(), tool)
         } else {
             lastAccess = ""
         }
@@ -143,7 +143,7 @@ struct MCPSettingsSection: View {
             settings.mcpPort = p
             editingPort = false
         } else {
-            message = "Порт должен быть числом от 1024 до 65535."
+            message = L("Порт должен быть числом от 1024 до 65535.")
         }
     }
 }

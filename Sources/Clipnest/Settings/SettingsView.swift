@@ -14,8 +14,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Основные") {
-                Toggle("Запускать при входе в систему", isOn: $launchAtLogin)
+            Section(L("Основные")) {
+                Toggle(L("Запускать при входе в систему"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         do {
                             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -23,20 +23,20 @@ struct SettingsView: View {
                             NSLog("Clipnest: launch at login failed: \(error)")
                         }
                     }
-                Picker("Открыть Clipnest", selection: $settings.hotKey) {
+                Picker(L("Открыть Clipnest"), selection: $settings.hotKey) {
                     ForEach(HotKeyPreset.allCases) { Text($0.title).tag($0) }
                 }
-                Toggle("Вставлять сразу в активное приложение", isOn: $settings.pasteDirectly)
+                Toggle(L("Вставлять сразу в активное приложение"), isOn: $settings.pasteDirectly)
                 if settings.pasteDirectly {
                     HStack {
                         Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .foregroundStyle(trusted ? .green : .orange)
-                        Text(trusted ? "Доступ к Универсальному доступу выдан"
-                                     : "Нужен доступ в «Универсальный доступ», чтобы вставлять автоматически")
+                        Text(trusted ? L("Доступ к Универсальному доступу выдан")
+                                     : L("Нужен доступ в «Универсальный доступ», чтобы вставлять автоматически"))
                             .font(.callout)
                         Spacer()
                         if !trusted {
-                            Button("Открыть настройки") {
+                            Button(L("Открыть настройки")) {
                                 Paster.requestTrust()
                                 Paster.openAccessibilitySettings()
                             }
@@ -45,32 +45,32 @@ struct SettingsView: View {
                 }
             }
 
-            Section("История") {
-                Picker("Хранить историю", selection: $settings.keepDays) {
+            Section(L("История")) {
+                Picker(L("Хранить историю"), selection: $settings.keepDays) {
                     ForEach(AppSettings.keepOptions, id: \.days) { Text($0.title).tag($0.days) }
                 }
-                Picker("Максимум записей", selection: $settings.historyLimit) {
+                Picker(L("Максимум записей"), selection: $settings.historyLimit) {
                     ForEach(AppSettings.limitOptions, id: \.count) { Text($0.title).tag($0.count) }
                 }
-                Toggle("Приостановить сбор", isOn: $settings.paused)
+                Toggle(L("Приостановить сбор"), isOn: $settings.paused)
                 HStack {
-                    Text("\(store.totalCount) \(ruPlural(store.totalCount, "запись", "записи", "записей")), закреплено и в пинбордах: \(store.pinnedCount)")
+                    Text(L("%@, закреплено и в пинбордах: %@", "\(store.totalCount) \(plural(store.totalCount, "запись|записи|записей"))", String(store.pinnedCount)))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Очистить историю…", role: .destructive) { confirmClear = true }
+                    Button(L("Очистить историю…"), role: .destructive) { confirmClear = true }
                 }
             }
 
             Section {
-                Toggle("Копировать скриншоты в буфер", isOn: $settings.copyScreenshots)
-                Toggle("Копировать записи экрана в буфер", isOn: $settings.copyRecordings)
+                Toggle(L("Копировать скриншоты в буфер"), isOn: $settings.copyScreenshots)
+                Toggle(L("Копировать записи экрана в буфер"), isOn: $settings.copyRecordings)
                 if let error = captures.error {
                     Text(error).font(.callout).foregroundStyle(.orange)
                 }
             } header: {
-                Text("Снимки и записи экрана")
+                Text(L("Снимки и записи экрана"))
             } footer: {
-                Text("Файл по-прежнему сохраняется как обычно. Он появляется в буфере, когда исчезнет миниатюра в углу экрана. Её можно отключить: ⇧⌘5 → Параметры.")
+                Text(L("Файл по-прежнему сохраняется как обычно. Он появляется в буфере, когда исчезнет миниатюра в углу экрана. Её можно отключить: ⇧⌘5 → Параметры."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -78,7 +78,7 @@ struct SettingsView: View {
             MCPSettingsSection()
 
             Section {
-                Toggle("Игнорировать пароли и скрытые данные", isOn: $settings.ignoreConfidential)
+                Toggle(L("Игнорировать пароли и скрытые данные"), isOn: $settings.ignoreConfidential)
                 ForEach(settings.excludedApps, id: \.self) { bid in
                     HStack {
                         if let icon = AppIconCache.icon(bid) {
@@ -94,11 +94,11 @@ struct SettingsView: View {
                         .buttonStyle(.borderless)
                     }
                 }
-                Button("Добавить приложение…") { addExcludedApp() }
+                Button(L("Добавить приложение…")) { addExcludedApp() }
             } header: {
-                Text("Конфиденциальность")
+                Text(L("Конфиденциальность"))
             } footer: {
-                Text("Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации, Clipnest не обращается к сети.")
+                Text(L("Из этих приложений ничего не сохраняется. История хранится только на этом Mac (SQLite-база в ~/Library/Application Support/Clipnest), без синхронизации, Clipnest не обращается к сети."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -108,10 +108,10 @@ struct SettingsView: View {
         .onReceive(tick) { _ in
             trusted = Paster.isTrusted
         }
-        .confirmationDialog("Очистить историю?", isPresented: $confirmClear) {
-            Button("Очистить", role: .destructive) { store.clearHistory() }
+        .confirmationDialog(L("Очистить историю?"), isPresented: $confirmClear) {
+            Button(L("Очистить"), role: .destructive) { store.clearHistory() }
         } message: {
-            Text("Будут удалены все записи, кроме закреплённых и сохранённых в пинбордах. Это нельзя отменить.")
+            Text(L("Будут удалены все записи, кроме закреплённых и сохранённых в пинбордах. Это нельзя отменить."))
         }
     }
 

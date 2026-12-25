@@ -32,20 +32,20 @@ enum MCPConnect {
             return patchJSON(
                 at: home.appendingPathComponent("Library/Application Support/Claude/claude_desktop_config.json"),
                 container: "mcpServers", entry: ["command": executable, "args": ["--mcp"]],
-                requireDir: true, done: "Готово. Перезапустите Claude Desktop, чтобы он увидел Clipnest.",
-                missing: "Claude Desktop не найден.")
+                requireDir: true, done: L("Готово. Перезапустите Claude Desktop, чтобы он увидел Clipnest."),
+                missing: L("Claude Desktop не найден."))
         case .cursor:
             return patchJSON(
                 at: home.appendingPathComponent(".cursor/mcp.json"),
                 container: "mcpServers", entry: ["url": url],
-                requireDir: false, done: "Готово. Clipnest добавлен в Cursor (Settings → MCP).",
+                requireDir: false, done: L("Готово. Clipnest добавлен в Cursor (Settings → MCP)."),
                 missing: "")
         case .vscode:
             return patchJSON(
                 at: home.appendingPathComponent("Library/Application Support/Code/User/mcp.json"),
                 container: "servers", entry: ["type": "http", "url": url],
-                requireDir: true, done: "Готово. Clipnest добавлен в VS Code (MCP: List Servers).",
-                missing: "VS Code не найден.")
+                requireDir: true, done: L("Готово. Clipnest добавлен в VS Code (MCP: List Servers)."),
+                missing: L("VS Code не найден."))
         }
     }
 
@@ -79,13 +79,13 @@ enum MCPConnect {
         ]
         guard let claude = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
             copy(command)
-            return "Claude Code не найден автоматически. Команда скопирована — вставьте её в терминал:\n\n\(command)"
+            return L("Claude Code не найден автоматически. Команда скопирована — вставьте её в терминал:\n\n%@", command)
         }
         _ = run(claude, ["mcp", "remove", "--scope", "user", "clipnest"]) // replace an old entry, if any
         let (status, output) = run(claude, ["mcp", "add", "--transport", "http", "--scope", "user", "clipnest", url])
-        if status == 0 { return "Готово. Clipnest добавлен в Claude Code для всех проектов." }
+        if status == 0 { return L("Готово. Clipnest добавлен в Claude Code для всех проектов.") }
         copy(command)
-        return "Не получилось добавить автоматически. Команда скопирована — вставьте её в терминал.\n\n\(output)"
+        return L("Не получилось добавить автоматически. Команда скопирована — вставьте её в терминал.\n\n%@", output)
     }
 
     private static func run(_ path: String, _ args: [String]) -> (Int32, String) {
@@ -117,7 +117,7 @@ enum MCPConnect {
         var root: [String: Any] = [:]
         if let data = try? Data(contentsOf: url), !data.isEmpty {
             guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return "Не удалось прочитать \(url.path) — файл не является корректным JSON. Ничего не изменено."
+                return L("Не удалось прочитать %@ — файл не является корректным JSON. Ничего не изменено.", url.path)
             }
             root = obj
             try? fm.removeItem(at: url.appendingPathExtension("bak"))
@@ -133,7 +133,7 @@ enum MCPConnect {
                                                   options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
             try data.write(to: url, options: .atomic)
         } catch {
-            return "Не удалось записать \(url.path): \(error.localizedDescription)"
+            return L("Не удалось записать %@: %@", url.path, error.localizedDescription)
         }
         return done
     }

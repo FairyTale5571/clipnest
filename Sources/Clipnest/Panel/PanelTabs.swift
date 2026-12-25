@@ -38,7 +38,7 @@ struct PinboardChip: View {
         if state.editingPinboard == pinboard.id {
             HStack(spacing: 6) {
                 Circle().fill(Color(nsColor: pinboard.color)).frame(width: 9, height: 9)
-                TextField("Название", text: $draft)
+                TextField(L("Название"), text: $draft)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12, weight: .medium))
                     .frame(width: 130)
@@ -59,8 +59,8 @@ struct PinboardChip: View {
                 state.tab = .pinboard(pinboard.id)
             }
             .contextMenu {
-                Button("Переименовать") { state.editingPinboard = pinboard.id }
-                Menu("Цвет") {
+                Button(L("Переименовать")) { state.editingPinboard = pinboard.id }
+                Menu(L("Цвет")) {
                     ForEach(Pinboard.palette.indices, id: \.self) { i in
                         Button {
                             store.setPinboardColor(pinboard.id, colorIndex: i)
@@ -71,7 +71,7 @@ struct PinboardChip: View {
                     }
                 }
                 Divider()
-                Button("Удалить пинборд", role: .destructive) {
+                Button(L("Удалить пинборд"), role: .destructive) {
                     if state.tab == .pinboard(pinboard.id) { state.tab = .history }
                     store.deletePinboard(pinboard.id)
                 }

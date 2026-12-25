@@ -46,7 +46,7 @@ final class MCPHTTPServer: @unchecked Sendable {
     private func open(_ port: UInt16) {
         close()
         guard let p = NWEndpoint.Port(rawValue: port), port > 0 else {
-            setStatus(running: false, error: "Неверный порт")
+            setStatus(running: false, error: L("Неверный порт"))
             return
         }
         let params = NWParameters.tcp
@@ -60,7 +60,7 @@ final class MCPHTTPServer: @unchecked Sendable {
                 case .ready:
                     self?.setStatus(running: true, error: nil)
                 case .failed(let e):
-                    self?.setStatus(running: false, error: "Порт \(port) занят или недоступен (\(e.localizedDescription))")
+                    self?.setStatus(running: false, error: L("Порт %@ занят или недоступен (%@)", String(port), e.localizedDescription))
                     self?.listener?.cancel()
                     self?.listener = nil
                 default:

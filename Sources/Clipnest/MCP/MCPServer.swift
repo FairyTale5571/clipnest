@@ -51,7 +51,7 @@ enum MCPServer {
     static func clientName(_ msg: [String: Any]) -> String {
         let info = (msg["params"] as? [String: Any])?["clientInfo"] as? [String: Any]
         let name = (info?["title"] as? String) ?? (info?["name"] as? String) ?? ""
-        return name.isEmpty ? "Неизвестное приложение" : name
+        return name.isEmpty ? "Unknown app" : name
     }
 
     // MARK: JSON-RPC

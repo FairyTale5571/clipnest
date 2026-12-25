@@ -65,12 +65,12 @@ final class ScreenCaptureWatcher: ObservableObject {
 
         // Listing the folder is also what makes macOS ask for access to it.
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: url.path) else {
-            error = "Нет доступа к папке «\(url.lastPathComponent)». Разрешите его: Конфиденциальность и безопасность → Файлы и папки → Clipnest."
+            error = L("Нет доступа к папке «%@». Разрешите его: Конфиденциальность и безопасность → Файлы и папки → Clipnest.", url.lastPathComponent)
             return
         }
         let fd = open(url.path, O_EVTONLY)
         guard fd >= 0 else {
-            error = "Не удалось следить за папкой «\(url.lastPathComponent)»."
+            error = L("Не удалось следить за папкой «%@».", url.lastPathComponent)
             return
         }
         error = nil
@@ -148,7 +148,7 @@ final class ScreenCaptureWatcher: ObservableObject {
             pb.writeObjects([url as NSURL])
         }
         ClipboardMonitor.shared.attributeChange(pb.changeCount, bundleID: "com.apple.screenshot.launcher",
-                                                name: kind == .screenshot ? "Снимок экрана" : "Запись экрана")
+                                                name: kind == .screenshot ? L("Снимок экрана") : L("Запись экрана"))
     }
 
     private static func pngData(_ url: URL) -> Data? {

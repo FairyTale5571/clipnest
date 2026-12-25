@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hotKey = HotKey(keyCode: p.keyCode, modifiers: p.modifiers) {
             MainActor.assumeIsolated { PanelController.shared.toggle() }
         }
-        openItem?.title = "Открыть Clipnest (\(p.title))"
+        openItem?.title = L("Открыть Clipnest (%@)", p.title)
     }
 
     private func setupStatusItem() {
@@ -84,22 +84,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let menu = NSMenu()
         menu.delegate = self
-        openItem = NSMenuItem(title: "Открыть Clipnest", action: #selector(openPanel), keyEquivalent: "")
-        pauseItem = NSMenuItem(title: "Приостановить сбор", action: #selector(togglePause), keyEquivalent: "")
+        openItem = NSMenuItem(title: L("Открыть Clipnest"), action: #selector(openPanel), keyEquivalent: "")
+        pauseItem = NSMenuItem(title: L("Приостановить сбор"), action: #selector(togglePause), keyEquivalent: "")
         menu.addItem(openItem)
         menu.addItem(pauseItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Настройки…", action: #selector(openSettings), keyEquivalent: ","))
-        menu.addItem(NSMenuItem(title: "Очистить историю…", action: #selector(clearHistory), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: L("Настройки…"), action: #selector(openSettings), keyEquivalent: ","))
+        menu.addItem(NSMenuItem(title: L("Очистить историю…"), action: #selector(clearHistory), keyEquivalent: ""))
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Выйти", action: #selector(quit), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: L("Выйти"), action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items { item.target = self }
         statusItem.menu = menu
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        pauseItem.title = AppSettings.shared.paused ? "Возобновить сбор" : "Приостановить сбор"
-        openItem.title = "Открыть Clipnest (\(AppSettings.shared.hotKey.title))"
+        pauseItem.title = AppSettings.shared.paused ? L("Возобновить сбор") : L("Приостановить сбор")
+        openItem.title = L("Открыть Clipnest (%@)", AppSettings.shared.hotKey.title)
     }
 
     @objc private func openPanel() {
@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 .environmentObject(AppSettings.shared)
                 .environmentObject(Store.shared))
             let w = NSWindow(contentViewController: host)
-            w.title = "Настройки Clipnest"
+            w.title = L("Настройки Clipnest")
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             settingsWindow = w
@@ -129,10 +129,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func clearHistory() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Очистить историю?"
-        alert.informativeText = "Будут удалены все записи, кроме закреплённых и сохранённых в пинбордах. Это нельзя отменить."
-        alert.addButton(withTitle: "Очистить")
-        alert.addButton(withTitle: "Отмена")
+        alert.messageText = L("Очистить историю?")
+        alert.informativeText = L("Будут удалены все записи, кроме закреплённых и сохранённых в пинбордах. Это нельзя отменить.")
+        alert.addButton(withTitle: L("Очистить"))
+        alert.addButton(withTitle: L("Отмена"))
         alert.buttons.first?.hasDestructiveAction = true
         if alert.runModal() == .alertFirstButtonReturn { Store.shared.clearHistory() }
     }

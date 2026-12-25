@@ -358,7 +358,7 @@ final class Store: ObservableObject {
     }
 
     @discardableResult
-    func addPinboard(name: String = "Новый пинборд") -> Pinboard {
+    func addPinboard(name: String = L("Новый пинборд")) -> Pinboard {
         let pb = Pinboard(name: name, colorIndex: pinboards.count % Pinboard.palette.count)
         _ = try? db.run("""
             INSERT INTO pinboards (id, name, color_index, sort_order)

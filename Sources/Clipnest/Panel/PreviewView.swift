@@ -17,7 +17,7 @@ struct PreviewView: View {
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("Пробел — закрыть").font(.system(size: 11)).foregroundStyle(.tertiary)
+                Text(L("Пробел — закрыть")).font(.system(size: 11)).foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 16)
             .frame(height: 52)
