@@ -47,6 +47,11 @@ SIGN_IDENTITY="Developer ID Application: Имя (TEAMID)" bash build.sh
 
 ## Установка
 
+Готовая сборка для Apple Silicon есть в [релизах](https://github.com/FairyTale5571/clipnest/releases/latest):
+откройте `.dmg` и перетащите Clipnest в «Программы».
+
+Из исходников:
+
 Если Clipnest уже запущен, сначала выйдите из него через иконку в строке меню.
 
 ```bash
@@ -113,13 +118,13 @@ Clipnest берёт первый подходящий язык из настро
 Выбрать язык только для Clipnest (подставьте `ru`, `uk` или `en` и перезапустите приложение):
 
 ```bash
-defaults write local.clipnest.app AppleLanguages -array ru
+defaults write io.github.fairytale5571.clipnest AppleLanguages -array ru
 ```
 
 Вернуть язык системы:
 
 ```bash
-defaults delete local.clipnest.app AppleLanguages
+defaults delete io.github.fairytale5571.clipnest AppleLanguages
 ```
 
 Тексты в коде пишутся по-русски через `L("…")`, переводы лежат в `Resources/<язык>.lproj/Localizable.strings`.
@@ -156,16 +161,13 @@ swift test
 xcrun notarytool store-credentials clipnest
 ```
 
-После сборки с Developer ID:
+Собрать, нотаризовать и упаковать приложение (на Mac с Apple Silicon):
 
 ```bash
-ditto -c -k --keepParent build/Clipnest.app build/Clipnest.zip
-xcrun notarytool submit build/Clipnest.zip --keychain-profile clipnest --wait
-xcrun stapler staple build/Clipnest.app
-ditto -c -k --keepParent build/Clipnest.app build/Clipnest.zip
+bash scripts/release.sh
 ```
 
-Передавать нужно последний `Clipnest.zip`.
+Готовый образ: `build/Clipnest-<версия>-arm64.dmg`.
 
 ## Удаление
 

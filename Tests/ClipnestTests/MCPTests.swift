@@ -10,7 +10,7 @@ final class MCPTests: StoreTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try XCTSkipIf(Bundle.main.bundleIdentifier == "local.clipnest.app", "would change the real settings")
+        try XCTSkipIf(Bundle.main.bundleIdentifier == "io.github.fairytale5571.clipnest", "would change the real settings")
         keys.forEach(defaults.removeObject)
         MCPTools.dataDir = dir
     }

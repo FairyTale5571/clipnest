@@ -14,7 +14,7 @@ final class MCPStatus: ObservableObject {
 final class MCPHTTPServer: @unchecked Sendable {
     static let shared = MCPHTTPServer()
 
-    private let queue = DispatchQueue(label: "local.clipnest.mcp-http")
+    private let queue = DispatchQueue(label: "io.github.fairytale5571.clipnest.mcp-http")
     private var listener: NWListener?
     private var sessions: [String: String] = [:] // session id → client name (queue only)
     private var denied = Set<String>()            // clients refused since the server started
