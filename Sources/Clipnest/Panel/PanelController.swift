@@ -17,6 +17,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var panel: KeyPanel!
     private var keyMonitor: Any?
     private var flagsMonitor: Any?
+    private var backspace = BackspaceRule()
     private let height: CGFloat = 340
 
     /// Above the Dock (and the menu bar), like Paste.
@@ -128,6 +129,10 @@ final class PanelController: NSObject, NSWindowDelegate {
         Store.shared.delete(item.id)
         let count = currentList.count
         if state.selection >= count { state.selection = max(0, count - 1) }
+        if PreviewController.shared.isOpen {
+            if let next = selectedItem { PreviewController.shared.show(next, above: panel.frame) }
+            else { PreviewController.shared.close() }
+        }
     }
 
     func togglePreview() {
@@ -202,6 +207,13 @@ final class PanelController: NSObject, NSWindowDelegate {
         case 49 where state.query.isEmpty: togglePreview(); return nil // Space
         case 51 where cmd: // ⌘⌫
             if let item = selectedItem { delete(item) }
+            return nil
+        case 51 where flags.isDisjoint(with: [.command, .option, .control, .shift]): // ⌫
+            switch backspace.action(queryIsEmpty: state.query.isEmpty, isRepeat: event.isARepeat, at: event.timestamp) {
+            case .editSearch: return event
+            case .deleteItem: if let item = selectedItem { delete(item) }
+            case .ignore: break
+            }
             return nil
         case 8 where cmd && state.query.isEmpty: // ⌘C
             if let item = selectedItem { copy(item) }
