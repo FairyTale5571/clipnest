@@ -61,6 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             UserDefaults.standard.set(true, forKey: "didOnboard")
             if settings.pasteDirectly && !Paster.isTrusted { Paster.requestTrust() }
         }
+        // After launch has finished: the alert blocks until it is answered.
+        DispatchQueue.main.async { LaunchAtLogin.shared.askOnFirstLaunch() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

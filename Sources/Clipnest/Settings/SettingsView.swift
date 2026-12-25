@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import Combine
 import SwiftUI
 
@@ -7,7 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var store: Store
     @ObservedObject private var captures = ScreenCaptureWatcher.shared
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @ObservedObject private var launchAtLogin = LaunchAtLogin.shared
     @State private var trusted = Paster.isTrusted
     @State private var confirmClear = false
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -15,14 +14,21 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section(L("Основные")) {
-                Toggle(L("Запускать при входе в систему"), isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, on in
-                        do {
-                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                        } catch {
-                            NSLog("Clipnest: launch at login failed: \(error)")
-                        }
+                Toggle(L("Запускать при входе в систему"), isOn: Binding(
+                    get: { launchAtLogin.isOn },
+                    set: { launchAtLogin.set($0) }
+                ))
+                if launchAtLogin.needsApproval {
+                    HStack {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Text(L("Автозапуск выключен в системных настройках, в разделе «Объекты входа»")).font(.callout)
+                        Spacer()
+                        Button(L("Открыть настройки")) { launchAtLogin.openSystemSettings() }
                     }
+                }
+                if let error = launchAtLogin.error {
+                    Text(error).font(.callout).foregroundStyle(.orange)
+                }
                 Picker(L("Открыть Clipnest"), selection: $settings.hotKey) {
                     ForEach(HotKeyPreset.allCases) { Text($0.title).tag($0) }
                 }
@@ -105,6 +111,10 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 560, height: 720)
+        .onAppear { launchAtLogin.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            launchAtLogin.refresh()
+        }
         .onReceive(tick) { _ in
             trusted = Paster.isTrusted
         }

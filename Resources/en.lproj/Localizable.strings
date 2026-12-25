@@ -106,6 +106,12 @@
 "Порт должен быть числом от 1024 до 65535." = "The port must be a number from 1024 to 65535.";
 "Основные" = "General";
 "Запускать при входе в систему" = "Launch at login";
+"Запускать Clipnest при входе в систему?" = "Launch Clipnest at login?";
+"Тогда история буфера будет собираться сразу после включения Mac. Это можно изменить в настройках Clipnest." = "Your clipboard history will then be collected as soon as your Mac starts. You can change this in Clipnest settings.";
+"Запускать" = "Launch at Login";
+"Не сейчас" = "Not Now";
+"Автозапуск выключен в системных настройках, в разделе «Объекты входа»" = "Launch at login is turned off in System Settings, under Login Items";
+"Не удалось изменить автозапуск: %@" = "Couldn’t change launch at login: %@";
 "Вставлять сразу в активное приложение" = "Paste directly into the active app";
 "Доступ к Универсальному доступу выдан" = "Accessibility access granted";
 "Нужен доступ в «Универсальный доступ», чтобы вставлять автоматически" = "Accessibility access is needed to paste automatically";
